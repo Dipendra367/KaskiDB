@@ -1,0 +1,5 @@
+SELECT *
+DELETE WHERE name=Ghost
+UPDATE age=99 WHERE name=Nobody
+INSERT
+SELECT * WHERE age>999

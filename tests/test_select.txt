@@ -1,0 +1,6 @@
+INSERT name=Dipendra age=21
+INSERT name=Alice age=25
+INSERT name=Raj age=19
+SELECT * WHERE age>20
+SELECT * WHERE name=Alice
+SELECT * WHERE age>20 AND name=Dipendra

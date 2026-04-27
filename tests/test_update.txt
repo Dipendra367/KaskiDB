@@ -1,0 +1,4 @@
+INSERT name=Dipendra age=21
+INSERT name=Alice age=25
+UPDATE age=99 WHERE name=Alice
+SELECT * WHERE name=Alice

@@ -1,0 +1,5 @@
+INSERT name=Dipendra age=21
+INSERT name=Alice age=25
+INSERT name=Raj age=19
+DELETE WHERE name=Raj
+SELECT *

@@ -1,0 +1,19 @@
+build/
+*.o
+*.out
+.DS_Store
+data/*.db
+
+# Build output
+build/
+
+# Compiled binaries
+*.o
+*.a
+
+# Database file
+data/database.db
+
+# OS junk
+.DS_Store
+Thumbs.db

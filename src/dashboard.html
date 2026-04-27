@@ -1,0 +1,130 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>mini-db dashboard</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Courier New',monospace;background:#0f0f0f;color:#e0e0e0;height:100vh;display:flex;flex-direction:column}
+header{padding:12px 20px;border-bottom:1px solid #222;display:flex;align-items:center;justify-content:space-between;background:#141414}
+.logo{font-size:15px;font-weight:bold;color:#fff;letter-spacing:0.1em}
+.logo span{color:#4ade80}
+.hstats{display:flex;gap:12px;font-size:11px;color:#666}
+.hstats b{color:#aaa}
+.body{display:flex;flex:1;overflow:hidden}
+.sidebar{width:200px;border-right:1px solid #1e1e1e;padding:12px 0;overflow-y:auto;background:#111;flex-shrink:0}
+.sb-title{font-size:10px;color:#444;padding:0 14px 6px;letter-spacing:0.1em;text-transform:uppercase}
+.sb-btn{display:block;width:100%;text-align:left;padding:7px 14px;font-size:11px;font-family:'Courier New',monospace;color:#666;background:transparent;border:none;cursor:pointer;transition:all 0.1s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-btn:hover{background:#1a1a1a;color:#4ade80}
+.sb-sep{height:1px;background:#1a1a1a;margin:6px 0}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.output{flex:1;overflow-y:auto;padding:16px 20px;font-size:12px;line-height:1.8}
+.output::-webkit-scrollbar{width:4px}
+.output::-webkit-scrollbar-thumb{background:#222;border-radius:2px}
+.l-cmd{color:#60a5fa}.l-ok{color:#4ade80}.l-err{color:#f87171}
+.l-info{color:#666}.l-sep{color:#222}.l-row{color:#ccc}.l-bench{color:#fbbf24}
+.input-bar{border-top:1px solid #1e1e1e;display:flex;align-items:center;padding:10px 16px;gap:10px;background:#111;flex-shrink:0}
+.prompt{color:#4ade80;font-size:13px;font-weight:bold;flex-shrink:0}
+input{flex:1;background:transparent;border:none;outline:none;font-size:12px;font-family:'Courier New',monospace;color:#e0e0e0;caret-color:#4ade80}
+.run-btn{font-size:11px;padding:5px 14px;border:1px solid #333;border-radius:4px;background:transparent;color:#666;cursor:pointer;font-family:'Courier New',monospace;transition:all 0.1s}
+.run-btn:hover{border-color:#4ade80;color:#4ade80}
+.stats-bar{display:flex;gap:8px;padding:8px 20px;border-bottom:1px solid #1a1a1a;background:#111;flex-shrink:0}
+.pill{font-size:11px;padding:3px 8px;border-radius:99px;border:1px solid #222;color:#555}
+.pill b{color:#aaa}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">mini<span>-db</span> v1.0</div>
+  <div class="hstats">
+    <span><b id="h-rows">0</b> rows</span>
+    <span><b id="h-q">0</b> queries</span>
+    <span style="color:#4ade80">● online</span>
+  </div>
+</header>
+<div class="body">
+  <div class="sidebar">
+    <div class="sb-title">Quick Run</div>
+    <button class="sb-btn" onclick="run('INSERT name=Dipendra age=21 city=Pokhara')">INSERT Dipendra</button>
+    <button class="sb-btn" onclick="run('INSERT name=Alice age=25 city=Kathmandu')">INSERT Alice</button>
+    <button class="sb-btn" onclick="run('INSERT name=Raj age=19 city=Pokhara')">INSERT Raj</button>
+    <div class="sb-sep"></div>
+    <button class="sb-btn" onclick="run('SELECT *')">SELECT *</button>
+    <button class="sb-btn" onclick="run('SELECT * WHERE age>20')">WHERE age&gt;20</button>
+    <button class="sb-btn" onclick="run('SELECT * WHERE city=Pokhara')">WHERE city=Pokhara</button>
+    <button class="sb-btn" onclick="run('SELECT * WHERE age>18 AND city=Pokhara')">AND query</button>
+    <div class="sb-sep"></div>
+    <button class="sb-btn" onclick="run('UPDATE age=22 WHERE name=Dipendra')">UPDATE Dipendra</button>
+    <button class="sb-btn" onclick="run('DELETE WHERE name=Raj')">DELETE Raj</button>
+    <div class="sb-sep"></div>
+    <button class="sb-btn" onclick="run('CREATE TABLE users name STRING age INT city STRING')">CREATE TABLE</button>
+    <button class="sb-btn" onclick="run('SCHEMA')">SCHEMA</button>
+    <div class="sb-sep"></div>
+    <button class="sb-btn" onclick="run('BENCHMARK 10000')">BENCHMARK 10k</button>
+    <button class="sb-btn" onclick="run('BENCHMARK 100000')">BENCHMARK 100k</button>
+    <div class="sb-sep"></div>
+    <button class="sb-btn" onclick="run('HELP')">HELP</button>
+    <button class="sb-btn" onclick="run('CLEAR')">CLEAR</button>
+  </div>
+  <div class="main">
+    <div class="stats-bar">
+      <div class="pill">rows: <b id="s-rows">0</b></div>
+      <div class="pill">queries: <b id="s-q">0</b></div>
+      <div class="pill">last: <b id="s-t">--</b></div>
+    </div>
+    <div class="output" id="output"></div>
+    <div class="input-bar">
+      <span class="prompt">db&gt;</span>
+      <input id="cmd" type="text" placeholder="type a command..." autocomplete="off" spellcheck="false"/>
+      <button class="run-btn" onclick="submit()">run</button>
+    </div>
+  </div>
+</div>
+<script>
+let qCount=0,rCount=0,hist=[],hi=-1;
+const out=document.getElementById('output');
+const inp=document.getElementById('cmd');
+function line(text,cls){const d=document.createElement('div');d.className=cls||'l-row';d.textContent=text;out.appendChild(d);out.scrollTop=out.scrollHeight;}
+function updateStats(rows,ms){if(rows!==undefined)rCount=rows;qCount++;document.getElementById('s-rows').textContent=rCount;document.getElementById('s-q').textContent=qCount;document.getElementById('h-rows').textContent=rCount;document.getElementById('h-q').textContent=qCount;if(ms)document.getElementById('s-t').textContent=ms+'ms';}
+async function run(cmd){inp.value=cmd;await submit();}
+async function submit(){
+  const cmd=inp.value.trim();if(!cmd)return;
+  inp.value='';hist.unshift(cmd);hi=-1;
+  line('db> '+cmd,'l-cmd');
+  const t0=performance.now();
+  try{
+    const res=await fetch('/query',{method:'POST',headers:{'Content-Type':'text/plain'},body:cmd});
+    const text=await res.text();
+    const ms=(performance.now()-t0).toFixed(1);
+    if(text.trim()==='__CLEAR__'){
+      out.innerHTML='';
+      line('screen cleared.','l-info');
+      updateStats(undefined,ms);
+      return;
+    }
+    text.split('\n').forEach(l=>{
+      if(!l)return;
+      let cls='l-row';
+      if(l.startsWith('[OK]'))cls='l-ok';
+      else if(l.startsWith('[ERROR]'))cls='l-err';
+      else if(l.startsWith('[INFO]')||l.startsWith('[INDEX]')||l.startsWith('[SCAN]'))cls='l-info';
+      else if(l.includes('ms')&&l.includes(':'))cls='l-bench';
+      else if(l.match(/^[-=]+$/))cls='l-sep';
+      line(l,cls);
+    });
+    const m=text.match(/Total rows: (\d+)/);
+    if(m)updateStats(parseInt(m[1]),ms);else updateStats(undefined,ms);
+  }catch(e){line('[ERROR] Cannot reach server. Is mini-db running?','l-err');}
+}
+inp.addEventListener('keydown',e=>{
+  if(e.key==='Enter'){submit();return;}
+  if(e.key==='ArrowUp'){e.preventDefault();if(hi<hist.length-1)hi++;inp.value=hist[hi]||'';}
+  if(e.key==='ArrowDown'){e.preventDefault();if(hi>0)hi--;else{hi=-1;inp.value='';return;}inp.value=hist[hi]||'';}
+});
+line('mini-db dashboard ready.','l-info');
+line('type a command or click the sidebar.','l-info');
+line('----------------------------------------','l-sep');
+</script>
+</body>
+</html>

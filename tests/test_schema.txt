@@ -1,0 +1,5 @@
+CREATE TABLE users name STRING age INT
+INSERT name=Dipendra age=21
+INSERT name=BadUser age=notanumber
+INSERT name=Alice age=25
+SELECT *
